@@ -45,13 +45,34 @@
   .k.on { background: #0a84ff; }
   .k.danger { background: #5b1d1d; }
   #kb { position: fixed; left: -100px; top: 0; width: 20px; height: 20px; opacity: 0; font-size: 16px; }
+
+  /* ---------- Android card + Android-only controls ---------- */
+  .card { margin: 0 0 22px; padding: 16px; border-radius: 16px; background: #10201a; border: 1px solid #1f3d2a; }
+  .card h2 { margin: 0 0 6px; font-size: 20px; }
+  .card p { margin: 0 0 14px; color: #b8c9bd; font-size: 14px; line-height: 1.45; }
+  #start-android { width: 100%; padding: 15px; font-size: 17px; font-weight: 600;
+    color: #04210f; background: #3ddc84; border: 0; border-radius: 12px; }
+  #start-android:active { opacity: .8; }
+  .divider { margin: 4px 0 0; color: #6a6a6a; font-size: 13px; text-align: center; }
+  .android-only { display: none; }
+  body.android .android-only { display: block; }
 </style>
 </head>
 <body>
 
 <div id="setup">
   <h1>🐧 Linux Phone</h1>
-  <p class="sub">x86 emulator u tvom iPhone-u. Izaberi sistem (ISO ili disk sliku) i pokreni ga.</p>
+  <p class="sub">x86 emulator u tvom iPhone-u. Pokreni Android ili izaberi svoj sistem (ISO ili disk sliku).</p>
+
+  <div class="card">
+    <h2>🤖 Android 4.4</h2>
+    <p>Android-x86 u emulatoru. Sistem se preuzima sa interneta dok se pokreće (oko 250 MB) i pamti na telefonu,
+       pa je sledeći put brže. Prvo pokretanje je veoma sporo, računaj desetak minuta ili duže.
+       Okreni telefon u landscape.</p>
+    <button id="start-android">Pokreni Android</button>
+  </div>
+
+  <p class="divider">…ili tvoj sistem</p>
 
   <label>Tip fajla</label>
   <select id="kind">
@@ -85,13 +106,17 @@
     <b>Ograničenja:</b> sporije je nego na pravom računaru. Veliki moderni sistemi
     (Ubuntu, Windows) nisu pogodni. Fajl se čita u memoriju, pa držite slike male (do nekoliko stotina MB).<br><br>
     <b>Kontrole:</b> tapni ekran da otvoriš tastaturu. Dugmad ispod daju Esc, Tab, Ctrl i strelice.
-    Dugme 🖱 uključuje miša: prevlačenje pomera pokazivač, tap je klik, tap sa dva prsta je desni klik.
+    Dugme 🖱 uključuje miša: prevlačenje pomera pokazivač, tap je klik, tap sa dva prsta je desni klik.<br><br>
+    <b>Android:</b> pokazivač radi kao touchpad. Prevuci prstom da ga pomeriš, tapni za klik.
+    Dugme ✋ drži levi taster dok vučeš, pa se tako listaju liste i prevlače ekrani.
+    ◀︎ je Nazad, ⌂ je Home, ▢ su nedavne aplikacije.
   </div>
 </div>
 
 <div id="run">
   <div id="topbar">
     <div id="status">Učitavam…</div>
+    <button class="k" id="b-hide" style="min-width:0;padding:7px 12px;font-size:13px">▾</button>
     <button class="k danger" id="stop" style="min-width:0;padding:7px 12px;font-size:13px">Zaustavi</button>
   </div>
   <div id="stage">
@@ -101,6 +126,10 @@
     </div>
   </div>
   <div id="toolbar">
+    <button class="k android-only" id="b-back">◀︎</button>
+    <button class="k android-only" id="b-home">⌂</button>
+    <button class="k android-only" id="b-recent">▢</button>
+    <button class="k android-only" id="b-swipe">✋</button>
     <button class="k" id="b-kb">⌨︎</button>
     <button class="k" id="b-mouse">🖱</button>
     <button class="k" id="b-ctrl">Ctrl</button>
@@ -125,10 +154,39 @@
   let emu = null;
   let ctrlArmed = false;
   let mouseMode = false;
+  let swipeMode = false;
+  let swipeDown = false;
+  let statusBase = "";
+  let errored = false;
+
+  // Android 4.4 (x86) image used by the v86 demo. It is split into 1 MB parts and
+  // fetched on demand through the app's "cdn/" proxy (see WebContainer.swift).
+  const ANDROID = {
+    memory_mb: 512,
+    cdrom: {
+      url: "cdn/android_x86_nonsse3_4.4r1_20140904/.iso",
+      size: 247463936,
+      async: true,
+      fixed_chunk_size: 1024 * 1024,
+      use_parts: true,
+    },
+  };
 
   function showError(text) {
+    errored = true;
     $("err").textContent = text;
     if ($("run").style.display === "flex") $("status").textContent = text;
+  }
+
+  function setStatus(text) {
+    statusBase = text;
+    if (!errored) renderStatus();
+  }
+  let bootedAt = Date.now();
+  function renderStatus() {
+    const s = Math.floor((Date.now() - bootedAt) / 1000);
+    const mm = String(Math.floor(s / 60)).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
+    $("status").textContent = statusBase + " · " + mm + ":" + ss;
   }
   window.addEventListener("error", (e) => showError("Greška: " + (e.message || e)));
   window.addEventListener("unhandledrejection", (e) => showError("Greška: " + (e.reason && e.reason.message || e.reason)));
@@ -143,33 +201,49 @@
   });
 
   $("start").addEventListener("click", start);
+  $("start-android").addEventListener("click", startAndroid);
   $("stop").addEventListener("click", () => location.reload());
 
+  /* ---- generic: user's own ISO / disk image ---- */
   function start() {
     $("err").textContent = "";
-    if (typeof V86 === "undefined") { showError("Emulator se nije učitao (libv86.js)."); return; }
     const file = $("file").files[0];
     const url = $("url").value.trim();
     if (!file && !url) { showError("Izaberi fajl ili upiši link."); return; }
 
     const kind = $("kind").value;
     const src = file ? { buffer: file } : { url: url, async: true };
+    const options = {};
+    options[kind] = src;
+    launch(options, parseInt($("ram").value, 10), false);
+  }
+
+  /* ---- Android 4.4 preset ---- */
+  function startAndroid() {
+    $("err").textContent = "";
+    launch({ cdrom: ANDROID.cdrom }, ANDROID.memory_mb, true);
+  }
+
+  function launch(drive, ramMb, android) {
+    if (typeof V86 === "undefined") { showError("Emulator se nije učitao (libv86.js)."); return; }
 
     $("setup").style.display = "none";
     $("run").style.display = "flex";
-    $("status").textContent = "Učitavam sistem…";
+    document.body.classList.toggle("android", android);
+    bootedAt = Date.now();
+    setStatus(android ? "Android se pokreće…" : "Učitavam sistem…");
+    setInterval(() => { if (!errored) renderStatus(); }, 1000);
 
-    const options = {
+    const options = Object.assign({
       wasm_path: "v86.wasm",
-      memory_size: parseInt($("ram").value, 10) * 1024 * 1024,
+      memory_size: ramMb * 1024 * 1024,
       vga_memory_size: 16 * 1024 * 1024,
       screen_container: $("screen_container"),
       bios: { url: "seabios.bin" },
       vga_bios: { url: "vgabios.bin" },
       autostart: true,
       disable_speaker: true,
-    };
-    options[kind] = src;
+    }, drive);
 
     try {
       emu = new V86(options);
@@ -180,13 +254,18 @@
 
     emu.add_listener("download-progress", (e) => {
       if (e.lengthComputable && e.total) {
-        $("status").textContent = "Učitavam… " + Math.round(100 * e.loaded / e.total) + "%";
+        setStatus("Učitavam… " + Math.round(100 * e.loaded / e.total) + "%");
       }
     });
     emu.add_listener("emulator-started", () => {
-      $("status").textContent = "Radi";
+      setStatus(android ? "Android radi (prvi boot je spor)" : "Radi");
+      if (android) setMouse(true);
       fitScreen();
     });
+    if (android) {
+      // Same trick as the v86 demo: press Enter at the boot menu to start Android.
+      setTimeout(() => { if (emu) emu.keyboard_send_text("\n"); }, 3000);
+    }
     setInterval(fitScreen, 400);
     window.addEventListener("resize", fitScreen);
   }
@@ -239,10 +318,31 @@
   $("b-kb").addEventListener("click", () => {
     if (document.activeElement === kb) kb.blur(); else kb.focus();
   });
-  $("b-mouse").addEventListener("click", () => {
-    mouseMode = !mouseMode;
-    $("b-mouse").classList.toggle("on", mouseMode);
-    if (emu) emu.mouse_set_status(mouseMode);
+  function setMouse(on) {
+    mouseMode = on;
+    $("b-mouse").classList.toggle("on", on);
+    if (emu) emu.mouse_set_status(on);
+  }
+  $("b-mouse").addEventListener("click", () => setMouse(!mouseMode));
+
+  // Android navigation, mapped to keys that Android-x86 understands:
+  // Esc = Back, Windows key = Home, Menu key = recent apps.
+  $("b-back").addEventListener("click", () => sendSC([1]));
+  $("b-home").addEventListener("click", () => sendSC([224, 0x5b]));
+  $("b-recent").addEventListener("click", () => sendSC([224, 0x5d]));
+  // Swipe mode: dragging holds the left mouse button (scrolling, swiping, dragging).
+  $("b-swipe").addEventListener("click", () => {
+    swipeMode = !swipeMode;
+    $("b-swipe").classList.toggle("on", swipeMode);
+    if (swipeMode && !mouseMode) setMouse(true);
+  });
+  // Hide / show the button bar to give the screen more room.
+  $("b-hide").addEventListener("click", () => {
+    const bar = $("toolbar");
+    const hide = bar.style.display !== "none";
+    bar.style.display = hide ? "none" : "flex";
+    $("b-hide").textContent = hide ? "▴" : "▾";
+    fitScreen();
   });
 
   // Letter scancodes (set 1) for Ctrl+<letter>
@@ -272,6 +372,10 @@
     if (e.touches.length === 1) {
       touchStart = last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       moved = false; downAt = Date.now();
+      if (swipeMode && mouseMode && emu) {
+        emu.bus.send("mouse-click", [true, false, false]);
+        swipeDown = true;
+      }
     }
     e.preventDefault();
   }, { passive: false });
@@ -289,7 +393,11 @@
   stage.addEventListener("touchend", (e) => {
     if (e.touches.length === 0) {
       const isTap = !moved && Date.now() - downAt < 450;
-      if (isTap) {
+      if (swipeDown) {
+        // swipe mode: touch-down already pressed the button, a tap is just press + release
+        if (emu) emu.bus.send("mouse-click", [false, false, false]);
+        swipeDown = false;
+      } else if (isTap) {
         if (mouseMode && emu) {
           const btn = maxTouches >= 2 ? [false, false, true] : [true, false, false];
           emu.bus.send("mouse-click", btn);
