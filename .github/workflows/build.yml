@@ -5,6 +5,9 @@ on:
     branches: [main, android-emulator]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -43,3 +46,15 @@ jobs:
         with:
           name: LinuxPhone-ipa
           path: LinuxPhone.ipa
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create latest LinuxPhone.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Linux Phone (najnoviji build)" \
+            --notes "Build sa grane ${GITHUB_REF_NAME}. Skini LinuxPhone.ipa i instaliraj ga preko AltStore, SideStore ili Sideloadly." \
+            --prerelease
