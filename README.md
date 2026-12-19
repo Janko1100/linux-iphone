@@ -12,3 +12,6 @@ Izabereš ISO / disk sliku sa telefona i sistem se pokrene.
 - Emulira 32-bitni PC. Najbolje rade mali sistemi: Alpine (x86), Tiny Core, Buildroot, KolibriOS, FreeDOS.
 - Sporije je nego pravi računar. Fajl se učitava u memoriju, pa drži slike malim.
 - Projekat se generiše iz `project.yml` pomoću XcodeGen.
+
+## Ubuntu ARM64 + Xfce (preko UTM)
+Pogledaj [`ubuntu-xfce/`](ubuntu-xfce/README.md): gotovo cloud-init podešavanje koje u UTM-u samo instalira Ubuntu sa minimalnim Xfce desktopom.
