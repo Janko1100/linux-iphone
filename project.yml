@@ -1,0 +1,32 @@
+name: LinuxPhone
+options:
+  bundleIdPrefix: com.janko
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  LinuxPhone:
+    type: application
+    platform: iOS
+    sources:
+      - path: LinuxPhone
+        excludes:
+          - "Web/**"
+      - path: LinuxPhone/Web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.janko.linuxphone
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: LinuxPhone/Info.plist
+      properties:
+        CFBundleDisplayName: Linux Phone
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight

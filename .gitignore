@@ -1,0 +1,6 @@
+LinuxPhone.xcodeproj/
+LinuxPhone/Info.plist
+build/
+Payload/
+*.ipa
+.DS_Store
