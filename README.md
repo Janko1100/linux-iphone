@@ -13,5 +13,12 @@ Izabereš ISO / disk sliku sa telefona i sistem se pokrene.
 - Sporije je nego pravi računar. Fajl se učitava u memoriju, pa drži slike malim.
 - Projekat se generiše iz `project.yml` pomoću XcodeGen.
 
+## Windows XP / Windows 7
+U aplikaciji izaberi **Sistem -> Windows XP** ili **Windows 7**; RAM i ostala podešavanja se postave sama.
+- Windows ISO / disk sliku moraš imati sam/a (ne dolazi sa aplikacijom).
+- Za instalaciju sa ISO-a izaberi i **prazan disk** (2 GB je dovoljno za XP). Disk živi u RAM-u i gubi se kad zaustaviš sistem, pa je ovo za isprobavanje.
+- Gotovu disk sliku sa već instaliranim Windowsom izaberi kao **Hard disk sliku (.img)**.
+- XP je spor ali izvodljiv; Windows 7 će biti jako spor na emulaciji u telefonu.
+
 ## Ubuntu ARM64 + Xfce (preko UTM)
 Pogledaj [`ubuntu-xfce/`](ubuntu-xfce/README.md): gotovo cloud-init podešavanje koje u UTM-u samo instalira Ubuntu sa minimalnim Xfce desktopom.

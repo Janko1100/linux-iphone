@@ -53,6 +53,13 @@
   <h1>🐧 Linux Phone</h1>
   <p class="sub">x86 emulator u tvom iPhone-u. Izaberi sistem (ISO ili disk sliku) i pokreni ga.</p>
 
+  <label>Sistem</label>
+  <select id="preset">
+    <option value="generic">Linux / ostalo (mali sistemi)</option>
+    <option value="winxp">Windows XP</option>
+    <option value="win7">Windows 7</option>
+  </select>
+
   <label>Tip fajla</label>
   <select id="kind">
     <option value="cdrom">CD / ISO (.iso)</option>
@@ -74,7 +81,18 @@
     <option value="128" selected>128 MB</option>
     <option value="256">256 MB</option>
     <option value="512">512 MB</option>
+    <option value="1024">1024 MB</option>
   </select>
+
+  <div id="blankbox" style="display:none">
+    <label>Prazan disk za instalaciju (živi u RAM-u, gubi se pri gašenju)</label>
+    <select id="blank">
+      <option value="0">Bez praznog diska</option>
+      <option value="1024">1 GB</option>
+      <option value="2048" selected>2 GB</option>
+      <option value="3072">3 GB</option>
+    </select>
+  </div>
 
   <button id="start">Pokreni</button>
   <div id="err"></div>
@@ -83,7 +101,9 @@
     <b>Šta radi:</b> emulira običan 32-bitni PC (x86). Najbolje rade mali sistemi:
     Alpine Linux (x86), Tiny Core Linux, Buildroot, KolibriOS, FreeDOS.<br><br>
     <b>Ograničenja:</b> sporije je nego na pravom računaru. Veliki moderni sistemi
-    (Ubuntu, Windows) nisu pogodni. Fajl se čita u memoriju, pa držite slike male (do nekoliko stotina MB).<br><br>
+    (Ubuntu) nisu pogodni. <b>Windows XP / 7</b> se mogu pokrenuti, ali će biti vrlo spori
+    (XP je izvodljiv, 7 je teško upotrebljiv). Windows ISO ili disk sliku moraš imati sam/a;
+    ne dolazi sa aplikacijom. Fajl se čita u memoriju, pa držite slike male (do nekoliko stotina MB).<br><br>
     <b>Kontrole:</b> tapni ekran da otvoriš tastaturu. Dugmad ispod daju Esc, Tab, Ctrl i strelice.
     Dugme 🖱 uključuje miša: prevlačenje pomera pokazivač, tap je klik, tap sa dva prsta je desni klik.
   </div>
@@ -142,6 +162,20 @@
     }
   });
 
+  const PRESETS = {
+    generic: { ram: "128", vga: 16, acpi: false },
+    winxp:   { ram: "512", vga: 32, acpi: false },
+    win7:    { ram: "1024", vga: 32, acpi: true }
+  };
+  function applyPreset() {
+    const p = PRESETS[$("preset").value];
+    $("ram").value = p.ram;
+    $("blankbox").style.display = $("preset").value === "generic" ? "none" : "block";
+    if ($("preset").value === "generic") $("blank").value = "0";
+  }
+  $("preset").addEventListener("change", applyPreset);
+  applyPreset();
+
   $("start").addEventListener("click", start);
   $("stop").addEventListener("click", () => location.reload());
 
@@ -152,6 +186,7 @@
     const url = $("url").value.trim();
     if (!file && !url) { showError("Izaberi fajl ili upiši link."); return; }
 
+    const preset = PRESETS[$("preset").value];
     const kind = $("kind").value;
     const src = file ? { buffer: file } : { url: url, async: true };
 
@@ -162,7 +197,8 @@
     const options = {
       wasm_path: "v86.wasm",
       memory_size: parseInt($("ram").value, 10) * 1024 * 1024,
-      vga_memory_size: 16 * 1024 * 1024,
+      vga_memory_size: preset.vga * 1024 * 1024,
+      acpi: preset.acpi,
       screen_container: $("screen_container"),
       bios: { url: "seabios.bin" },
       vga_bios: { url: "vgabios.bin" },
@@ -170,6 +206,10 @@
       disable_speaker: true,
     };
     options[kind] = src;
+    const blankMB = parseInt($("blank").value, 10);
+    if (kind === "cdrom" && blankMB > 0) {
+      options.hda = { buffer: new ArrayBuffer(blankMB * 1048576) };
+    }
 
     try {
       emu = new V86(options);
