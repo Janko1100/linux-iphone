@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -38,3 +41,13 @@ jobs:
         with:
           name: LinuxPhone-ipa
           path: LinuxPhone.ipa
+
+      - name: Publish .ipa to a public "latest" release (stable direct download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest LinuxPhone.ipa \
+            --title "Linux Phone (latest build)" \
+            --notes "Automatski build sa commit-a ${{ github.sha }}. Skini LinuxPhone.ipa i instaliraj preko AltStore/Sideloadly." \
+            --target ${{ github.sha }}

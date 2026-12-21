@@ -4,9 +4,15 @@ iPhone aplikacija koja pokreće x86 emulator ([v86](https://github.com/copy/v86)
 Izabereš ISO / disk sliku sa telefona i sistem se pokrene.
 
 ## Kako dobiti aplikaciju (.ipa)
+Najlakše — direktan link, bez logovanja na GitHub:
+**https://github.com/Janko1100/linux-iphone/releases/download/latest/LinuxPhone.ipa**
+(uvek je to najnoviji uspešan build sa `main` grane; link se ne menja.)
+
+Ili ručno:
 1. Na GitHub-u otvori tab **Actions** -> **Build iPhone app (.ipa)** -> **Run workflow** (ili samo uradi push na `main`).
-2. Kad završi, otvori taj run i skini artifact **LinuxPhone-ipa** (ZIP sa `LinuxPhone.ipa`).
-3. Instaliraj `.ipa` na telefon preko [AltStore](https://altstore.io) ili [Sideloadly](https://sideloadly.io) (potpisuje se tvojim besplatnim Apple ID-jem, važi 7 dana).
+2. Kad završi, otvori taj run i skini artifact **LinuxPhone-ipa** (ZIP sa `LinuxPhone.ipa`) — za ovo moraš biti ulogovan/a na GitHub.
+
+Instaliraj `.ipa` na telefon preko [AltStore](https://altstore.io) ili [Sideloadly](https://sideloadly.io) (potpisuje se tvojim besplatnim Apple ID-jem, važi 7 dana).
 
 ## Napomene
 - Emulira 32-bitni PC. Najbolje rade mali sistemi: Alpine (x86), Tiny Core, Buildroot, KolibriOS, FreeDOS.
