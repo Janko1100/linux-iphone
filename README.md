@@ -13,6 +13,21 @@ Izabereš ISO / disk sliku sa telefona i sistem se pokrene.
 - Sporije je nego pravi računar. Fajl se učitava u memoriju, pa drži slike malim.
 - Projekat se generiše iz `project.yml` pomoću XcodeGen.
 
+## 🖥 "Mac izgled" (ugrađeno, jedan tap)
+Na početnom ekranu dugme **Pokreni (lep izgled)** — ne bira se fajl, ISO ni link.
+U pozadini je ugrađen mali Ubuntu 18.04 (32-bit) sa IceWM desktopom, tint2 trakom na vrhu
+i wbar dock-om na dnu, stilizovano da podseća na Mac OS (plava gornja traka, zaobljene
+ikonice u doku). Kernel (`mac-vmlinuz`) i initrd (`mac-initrd.img`, ~95 MB) su deo aplikacije
+i grade se na isti način kao i sam Linux sistem u ovom projektu.
+
+**Ovo nije pravi Mac OS.** v86 emulira običan 32-bitni PC: klasični Mac OS (System 7-9) je
+pravljen za sasvim druge procesore (68k/PowerPC) i ne može da radi ovde ni teorijski, a noviji
+Mac OS X zahteva Apple-ov sopstveni ROM/firmver koji ne sme da se ugrađuje u aplikaciju
+(autorsko pravo) — zato je ovo kozmetički Linux desktop, a ne pravi macOS.
+
+Traži 1 GB RAM-a (isto kao Windows 7 preset) i učitavanje/dekompresija pri prvom pokretanju
+može potrajati — budi strpljiv/a na sporijem telefonu.
+
 ## Windows XP / Windows 7
 U aplikaciji izaberi **Sistem -> Windows XP** ili **Windows 7**; RAM i ostala podešavanja se postave sama.
 - Windows ISO / disk sliku moraš imati sam/a (ne dolazi sa aplikacijom).

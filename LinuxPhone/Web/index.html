@@ -53,6 +53,14 @@
   <h1>🐧 Linux Phone</h1>
   <p class="sub">x86 emulator u tvom iPhone-u. Izaberi sistem (ISO ili disk sliku) i pokreni ga.</p>
 
+  <button id="start-mac" style="width:100%;padding:15px;font-size:17px;font-weight:600;
+    color:#fff;background:#34c759;border:0;border-radius:12px;margin-bottom:6px">🖥 Pokreni (lep izgled)</button>
+  <div style="color:#9a9a9a;font-size:12.5px;margin:0 0 20px;line-height:1.4">
+    Ugrađen Linux desktop sa izgledom koji podseća na Mac OS (meni traka gore, dock dole).
+    Ne bira se nikakav fajl ni link — samo tapni i radi. (Ovo nije pravi Mac OS — v86 emulator
+    to ne može da pokrene; objašnjenje u napomenama ispod.)
+  </div>
+
   <label>Sistem</label>
   <select id="preset">
     <option value="generic">Linux / ostalo (mali sistemi)</option>
@@ -98,7 +106,12 @@
   <div id="err"></div>
 
   <div class="hint">
-    <b>Šta radi:</b> emulira običan 32-bitni PC (x86). Najbolje rade mali sistemi:
+    <b>🖥 Pokreni (lep izgled):</b> ugrađen Ubuntu (32-bit) sa IceWM desktopom, plavom
+    trakom gore i dock-om dole — kozmetički podsećaj na Mac OS. Pravi stari Mac OS ne može
+    da radi u ovom emulatoru (druga arhitektura za klasični Mac OS, Apple-ov firmver/ROM
+    za noviji) — zato ovo, a ne pravi macOS. Traži 1 GB RAM-a i malo duže se učitava
+    (ceo sistem je ugrađen, ~100 MB), ali se ništa ne bira.<br><br>
+    <b>Šta radi (ostali presetovi):</b> emulira običan 32-bitni PC (x86). Najbolje rade mali sistemi:
     Alpine Linux (x86), Tiny Core Linux, Buildroot, KolibriOS, FreeDOS.<br><br>
     <b>Ograničenja:</b> sporije je nego na pravom računaru. Veliki moderni sistemi
     (Ubuntu) nisu pogodni. <b>Windows XP / 7</b> se mogu pokrenuti, ali će biti vrlo spori
@@ -177,7 +190,52 @@
   applyPreset();
 
   $("start").addEventListener("click", start);
+  $("start-mac").addEventListener("click", startMac);
   $("stop").addEventListener("click", () => location.reload());
+
+  // Ugrađeni "lep izgled" preset: kernel + initrd su deo aplikacije (mac-vmlinuz,
+  // mac-initrd.img), ništa se ne bira — nema ISO-a, nema linka, nema fajla.
+  function startMac() {
+    $("err").textContent = "";
+    if (typeof V86 === "undefined") { showError("Emulator se nije učitao (libv86.js)."); return; }
+
+    $("setup").style.display = "none";
+    $("run").style.display = "flex";
+    $("status").textContent = "Učitavam…";
+
+    const options = {
+      wasm_path: "v86.wasm",
+      memory_size: 1024 * 1024 * 1024,
+      vga_memory_size: 32 * 1024 * 1024,
+      acpi: false,
+      screen_container: $("screen_container"),
+      bios: { url: "seabios.bin" },
+      vga_bios: { url: "vgabios.bin" },
+      bzimage: { url: "mac-vmlinuz" },
+      initrd: { url: "mac-initrd.img" },
+      cmdline: "console=ttyS0 console=tty0 quiet",
+      autostart: true,
+      disable_speaker: true,
+    };
+
+    try {
+      emu = new V86(options);
+    } catch (e) {
+      showError("Greška pri pokretanju: " + e.message);
+      return;
+    }
+    emu.add_listener("download-progress", (e) => {
+      if (e.lengthComputable && e.total) {
+        $("status").textContent = "Učitavam… " + Math.round(100 * e.loaded / e.total) + "%";
+      }
+    });
+    emu.add_listener("emulator-started", () => {
+      $("status").textContent = "Pokreće se (ovo može potrajati pola do par minuta)…";
+      fitScreen();
+    });
+    setInterval(fitScreen, 400);
+    window.addEventListener("resize", fitScreen);
+  }
 
   function start() {
     $("err").textContent = "";
